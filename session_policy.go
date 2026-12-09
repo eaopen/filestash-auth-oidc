@@ -21,8 +21,12 @@ const maxOIDCSessionAge = 15 * time.Minute
 func registerOIDCSessionGuard(router *mux.Router) error {
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
+			// These public metadata endpoints bootstrap the sign-in screen even
+			// when the browser still presents an expired Filestash token.
+			publicLoginMetadata := req.Method == http.MethodGet &&
+				(req.URL.Path == common.WithBase("/api/config") || req.URL.Path == common.WithBase("/api/plugin"))
 			if common.Config.Get("middleware.identity_provider.type").String() != pluginID ||
-				req.URL.Path == common.WithBase("/api/session/auth/") {
+				req.URL.Path == common.WithBase("/api/session/auth/") || publicLoginMetadata {
 				next.ServeHTTP(res, req)
 				return
 			}
